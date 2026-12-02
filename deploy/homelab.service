@@ -1,0 +1,23 @@
+[Unit]
+Description=HomeLab dashboard and Raspberry Pi telemetry
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/homelab
+ExecStart=/usr/bin/python3 /opt/homelab/server.py
+Environment=PYTHONDONTWRITEBYTECODE=1 HOMELAB_STATE_DIR=/var/lib/homelab
+EnvironmentFile=-/etc/homelab/server.env
+DynamicUser=yes
+SupplementaryGroups=video
+StateDirectory=homelab
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

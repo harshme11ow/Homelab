@@ -1,0 +1,17 @@
+[Unit]
+Description=HomeLab dashboard and Raspberry Pi telemetry
+
+[Service]
+Type=simple
+WorkingDirectory=%h/projects/homelab
+ExecStart=/usr/bin/python3 %h/projects/homelab/server.py
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HOMELAB_STATE_DIR=%h/.local/state/homelab
+EnvironmentFile=-%h/.config/homelab/server.env
+UMask=0077
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=default.target

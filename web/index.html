@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1110">
+  <meta name="description" content="HomeLab applications and live Raspberry Pi telemetry.">
+  <title>HomeLab</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        HomeLab
+      </a>
+      <nav aria-label="Sections">
+        <a href="#applications">Applications</a>
+        <a href="#telemetry">Telemetry</a>
+      </nav>
+      <span class="connection" id="connection" data-state="waiting" role="status">
+        <span class="connection-dot" aria-hidden="true"></span>
+        <span id="connection-label">Connecting</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <section class="hero" aria-labelledby="home-title">
+      <div class="hero-art" aria-hidden="true">
+        <img src="/pi-hero.webp" alt="" width="1200" height="800" fetchpriority="high">
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="tailnet-mark" aria-hidden="true"></span>Tailscale dashboard</p>
+        <h1 id="home-title">Home Lab<span aria-hidden="true">.</span></h1>
+        <p class="intro">Launch your apps and check the health of your Raspberry Pi.</p>
+      </div>
+    </section>
+
+    <section class="apps" id="applications" aria-labelledby="apps-title">
+      <h2 id="apps-title">Applications</h2>
+      <div class="app-grid">
+        <article class="app-card scout">
+          <div class="app-icon" aria-hidden="true"><i class="briefcase"></i></div>
+          <div class="app-copy">
+            <h3>Job Scout</h3>
+            <p>Find openings and track your applications.</p>
+          </div>
+          <a class="app-link" id="job-scout" hidden>Open</a>
+          <span class="app-state" id="job-scout-state">Loading link</span>
+        </article>
+        <article class="app-card mission">
+          <div class="app-icon" aria-hidden="true"><i class="signal"><b></b><b></b><b></b><b></b></i></div>
+          <div class="app-copy">
+            <h3>Mission Control</h3>
+            <p>Inspect Codex sessions, token usage, and activity.</p>
+          </div>
+          <a class="app-link" id="mission-control" hidden>Open</a>
+          <span class="app-state" id="mission-control-state">Loading link</span>
+        </article>
+      </div>
+      <noscript><p>Enable JavaScript to load app links and telemetry.</p></noscript>
+    </section>
+
+    <section class="telemetry" id="telemetry" aria-labelledby="telemetry-title">
+      <div class="section-head">
+        <div>
+          <h2 id="telemetry-title">Raspberry Pi telemetry</h2>
+          <p class="host" id="host">Waiting for host details</p>
+        </div>
+        <p class="updated" id="updated">Waiting for first sample</p>
+      </div>
+      <div class="metric-grid">
+        <article class="metric">
+          <h3>CPU usage</h3>
+          <p class="metric-value" id="cpu">—</p>
+          <div class="sparkline"><canvas id="cpu-chart" aria-hidden="true"></canvas></div>
+          <p class="metric-detail" id="cpu-detail">Last 5 minutes</p>
+        </article>
+        <article class="metric">
+          <h3>Memory</h3>
+          <p class="metric-value" id="memory">—</p>
+          <progress id="memory-bar" max="100" value="0" aria-label="Memory used" hidden></progress>
+          <p class="metric-detail" id="memory-detail">RAM in use</p>
+        </article>
+        <article class="metric">
+          <h3>Storage</h3>
+          <p class="metric-value" id="storage">—</p>
+          <progress id="storage-bar" max="100" value="0" aria-label="Storage used" hidden></progress>
+          <p class="metric-detail" id="storage-detail">Disk space used</p>
+        </article>
+        <article class="metric">
+          <h3>Power draw</h3>
+          <p class="metric-value" id="power">—</p>
+          <p class="metric-detail" id="power-detail">Power sensor</p>
+        </article>
+        <article class="metric">
+          <h3>Total runtime</h3>
+          <p class="metric-value" id="runtime-total">—</p>
+          <p class="metric-detail">Across tracked boots</p>
+        </article>
+        <article class="metric">
+          <h3>Peak runtime</h3>
+          <p class="metric-value" id="runtime-peak">—</p>
+          <p class="metric-detail">Longest tracked boot</p>
+        </article>
+      </div>
+      <dl class="device-details">
+        <div><dt>Current uptime</dt><dd id="runtime-current">—</dd></div>
+        <div><dt>CPU temperature</dt><dd id="temperature">—</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span>HomeLab</span>
+    <a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>
