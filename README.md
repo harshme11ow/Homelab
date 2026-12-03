@@ -1,17 +1,19 @@
 # HomeLab
 
-HomeLab is a private Tailscale portal for Job Scout, H/R Mission Control, and live Raspberry Pi telemetry. It runs on Raspberry Pi OS with Python 3.10+ and the standard library. The browser loads all assets from the Pi.
+HomeLab is a private Tailscale portal for Job Scout, H/R Mission Control, and live Raspberry Pi telemetry. Both app links are on the homepage and at `/apps/`. The full dashboard lives at `/telemetry/`. HomeLab runs on Raspberry Pi OS with Python 3.10+ and the standard library.
 
-Set `JOB_SCOUT_URL` to your Job Scout instance to enable its link. Mission Control defaults to **Open locally**, which opens the Codex telemetry server on the computer you're browsing from. Set `MISSION_CONTROL_URL` to its private tailnet address when you have one.
+Local Downloads lives at `/downloads/`. To offer JobScout Fill, place a ZIP of the extension in the service state directory as `downloads/JobScout-Fill.zip` and restart HomeLab. Put `manifest.json` at the root of the archive along with the extension's popup, options, scripts, and icons. The Pi user service reads `~/.local/state/homelab/downloads/`.
+
+Set `JOB_SCOUT_URL` to your Job Scout instance to enable its link. HomeLab links to `/mission-control/` when the Mission Control assets are installed. `MISSION_CONTROL_URL` can point to a different private instance.
 
 ## Install on Raspberry Pi OS
 
-Copy `server.py`, `telemetry.py`, `web/`, and `deploy/` to the Pi. Run these commands from that directory on the Pi.
+Copy `server.py`, `telemetry.py`, `pi_details.py`, `mission_control.py`, `web/`, and `deploy/` to the Pi. Run these commands from that directory on the Pi.
 
 ```bash
 sudo install -d -m 0755 /opt/homelab/web
-sudo install -m 0644 server.py telemetry.py /opt/homelab/
-sudo install -m 0644 web/index.html web/app.css web/app.js web/pi-hero.webp /opt/homelab/web/
+sudo install -m 0644 server.py telemetry.py pi_details.py mission_control.py /opt/homelab/
+sudo install -m 0644 web/*.html web/app.css web/*.js web/*.woff2 web/favicon.png /opt/homelab/web/
 sudo install -m 0644 deploy/homelab.service /etc/systemd/system/homelab.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now homelab.service
@@ -48,6 +50,18 @@ sudo loginctl enable-linger "$USER"
 sudo tailscale serve --bg --https=8443 8787
 ```
 
+## Mission Control on the tailnet
+
+With the Pi user service, copy `index.html`, `styles.css`, `app.js`, and `favicon.png` from the existing H/R Mission Control `web/` directory to `~/.local/state/homelab/mission-control-web/` on the Pi. Restart HomeLab with `systemctl --user restart homelab`. The dashboard and its read-only API use HomeLab's existing Tailscale HTTPS route.
+
+Run the publisher on the computer that writes the Codex session logs. From the HomeLab checkout, use the existing Mission Control `monitor.py` and a verified SSH target for the Pi.
+
+```powershell
+py -3 .\publish_mission_control.py --monitor 'C:\path\to\HR-Codex-Telemetry\monitor.py' --target your-pi-ssh-alias --once
+```
+
+Omit `--once` to sync every 15 seconds. To start the publisher at Windows sign-in, run `deploy/Enable-MissionControlSync.ps1` with `-Monitor`, `-Target`, and `-Python` pointing to your existing collector, verified SSH target, and installed `pythonw.exe`. The publisher sends the dashboard's redacted metrics over SSH. The Pi keeps the latest snapshot and marks it stale if sync stops.
+
 ## Configure links and telemetry
 
 To override the defaults, install `deploy/server.env.example` as `/etc/homelab/server.env`, edit it, and restart HomeLab.
@@ -59,8 +73,10 @@ To override the defaults, install `deploy/server.env.example` as `/etc/homelab/s
 | `HOMELAB_POWER_FILE` | Optional path to a readable power sensor file containing a numeric value in microwatts. |
 | `HOMELAB_PORT` | Loopback port. Defaults to `8787`. Update the corresponding Tailscale Serve target if it changes. |
 
-CPU usage, memory, storage, temperature, and uptime refresh every five seconds. The CPU chart holds the latest five minutes of samples in memory. Total runtime adds the current boot to previously tracked boots. Peak runtime is the longest tracked boot. Tracking starts with the first observed boot, and the service saves its runtime state under `/var/lib/homelab` every minute and on clean shutdown.
+Host readings refresh every five seconds. CPU usage, temperature, and per-device disk and network throughput charts hold the latest five minutes of samples in memory. Device byte, packet, and operation counters accumulate since boot or device initialization. The service checks systemd status every 30 seconds. The dashboard reports unavailable readings when the kernel, firmware, or service permissions don't expose them.
 
-A configured power meter takes precedence. On Raspberry Pi 5, HomeLab can also estimate power from the PMIC rails. That estimate covers the measured rails and excludes USB draw and other loads powered directly by 5 V. The card displays an unavailable state when the host has no readable power source. [Raspberry Pi power telemetry documentation](https://www.raspberrypi.com/documentation/computers/os.html#pmic_read_adc-channel)
+Total runtime adds the current boot to previously tracked boots. Peak runtime is the longest tracked boot. Tracking starts with the first observed boot, and the service saves its runtime state under `/var/lib/homelab` every minute and on clean shutdown.
+
+The telemetry API can report power from a configured meter or a Raspberry Pi 5 PMIC rail estimate. The estimate covers the measured rails and excludes USB draw and other loads powered directly by 5 V. The API reports `null` when the host has no readable power source. [Raspberry Pi power telemetry documentation](https://www.raspberrypi.com/documentation/computers/os.html#pmic_read_adc-channel)
 
 For development, run `python3 server.py` and open `http://127.0.0.1:8787/`. On Windows, `py -3 server.py` serves the dashboard with Pi readings marked unavailable.

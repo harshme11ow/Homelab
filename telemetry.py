@@ -10,6 +10,8 @@ import time
 from collections import deque
 from pathlib import Path
 
+from pi_details import PiDetails
+
 
 SAMPLE_SECONDS = 5
 HISTORY_SECONDS = 300
@@ -55,12 +57,16 @@ def cpu_percent(previous, current):
     return round(100 * (total - min(max(idle, 0), total)) / total, 1)
 
 
+def memory_counters(text):
+    return {key: int(value) * 1024 for key, value in re.findall(r'^([A-Za-z_()]+):\s+(\d+) kB$', text, re.MULTILINE)}
+
+
 def memory_usage(text):
-    values = dict(re.findall(r'^([A-Za-z_()]+):\s+(\d+) kB$', text, re.MULTILINE))
-    total = int(values.get('MemTotal', 0)) * 1024
+    values = memory_counters(text)
+    total = values.get('MemTotal', 0)
     if not total or 'MemAvailable' not in values:
         return None
-    available = min(int(values['MemAvailable']) * 1024, total)
+    available = min(values['MemAvailable'], total)
     return {'used': total - available, 'total': total}
 
 
@@ -144,7 +150,9 @@ class Telemetry:
         self.host = socket.gethostname()
         self.vcgencmd = shutil.which('vcgencmd') if 'Raspberry Pi 5' in self.model else None
         self.previous_cpu = None
-        self.history = deque(maxlen=HISTORY_SECONDS // SAMPLE_SECONDS)
+        self.cpu_history = deque(maxlen=HISTORY_SECONDS // SAMPLE_SECONDS)
+        self.temperature_history = deque(maxlen=HISTORY_SECONDS // SAMPLE_SECONDS)
+        self.details = PiDetails(PROC, SYS, read_text, self.model, HISTORY_SECONDS // SAMPLE_SECONDS)
         self.latest = self.sample()
         self.stop_event = threading.Event()
         self.worker = threading.Thread(target=self.run, name='telemetry')
@@ -168,15 +176,20 @@ class Telemetry:
         return None
 
     def sample(self):
-        ticks = cpu_ticks(read_text(PROC / 'stat'))
+        stat = read_text(PROC / 'stat')
+        ticks = cpu_ticks(stat)
         cpu = cpu_percent(self.previous_cpu, ticks)
         self.previous_cpu = ticks
-        self.history.append(cpu)
+        self.cpu_history.append(cpu)
         uptime = read_number(read_text(PROC / 'uptime').partition(' ')[0])
         runtime = None
         if uptime is not None:
             runtime = self.runtime.observe(self.boot_id, uptime) if self.boot_id else {'current_seconds': uptime}
-        temperature = read_number(read_text(SYS / 'class/thermal/thermal_zone0/temp'))
+        millidegrees = read_number(read_text(SYS / 'class/thermal/thermal_zone0/temp'))
+        temperature = round(millidegrees / 1000, 1) if millidegrees is not None else None
+        self.temperature_history.append(temperature)
+        meminfo = read_text(PROC / 'meminfo')
+        details = self.details.sample(stat, memory_counters(meminfo)) if uptime is not None else None
         return {
             'host': self.host,
             'model': self.model,
@@ -184,13 +197,15 @@ class Telemetry:
             'sampled_at': time.time(),
             'interval': SAMPLE_SECONDS,
             'cpu_percent': cpu,
-            'cpu_history': list(self.history),
+            'cpu_history': list(self.cpu_history),
             'history_seconds': HISTORY_SECONDS,
-            'memory': memory_usage(read_text(PROC / 'meminfo')),
+            'memory': memory_usage(meminfo),
             'storage': storage_usage(self.disk_path) if uptime is not None else None,
-            'temperature_c': round(temperature / 1000, 1) if temperature is not None else None,
+            'temperature_c': temperature,
+            'temperature_history': list(self.temperature_history),
             'runtime': runtime,
             'power': self.power(),
+            'details': details,
         }
 
     def run(self):

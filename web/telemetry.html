@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071925">
+  <meta name="description" content="Live CPU, thermals, memory, storage, network, and system data from the HomeLab Raspberry Pi.">
+  <title>Telemetry | HomeLab</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="HomeLab home">
+        <span class="brand-mark" aria-hidden="true">H<span>/</span>R</span>
+        HomeLab
+      </a>
+      <nav class="halo-nav" data-section="telemetry" aria-label="Pages">
+        <a href="/">Home</a>
+        <a href="/apps/">Apps</a>
+        <a href="/telemetry/" aria-current="page">Telemetry</a>
+        <a href="/downloads/" aria-label="Local Downloads"><span class="nav-local">Local </span>Downloads</a>
+      </nav>
+      <span class="connection" id="connection" data-state="waiting" role="status">
+        <span class="connection-dot" aria-hidden="true"></span>
+        <span id="connection-label">Connecting</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="shell telemetry-page" id="main">
+    <div class="telemetry-intro">
+      <div>
+        <p class="eyebrow" id="host">Raspberry Pi</p>
+        <h1>Telemetry<em>.</em></h1>
+      </div>
+      <p class="updated" id="updated">Waiting for first sample</p>
+    </div>
+    <nav class="telemetry-sections" aria-label="Telemetry sections">
+      <a href="#compute">CPU &amp; cooling</a>
+      <a href="#memory">Memory &amp; swap</a>
+      <a href="#storage">Storage</a>
+      <a href="#network">Network</a>
+      <a href="#system">System</a>
+    </nav>
+    <noscript><p>Enable JavaScript to view live telemetry.</p></noscript>
+
+    <section class="telemetry-section" id="compute" aria-labelledby="compute-title">
+      <h2 id="compute-title">CPU and cooling</h2>
+      <div class="telemetry-panel">
+        <div class="chart-grid">
+          <article class="metric">
+            <h3>CPU usage</h3>
+            <p class="metric-value" id="cpu">—</p>
+            <p class="metric-detail" id="cpu-detail">Last 5 minutes</p>
+            <div class="sparkline" aria-hidden="true"><canvas id="cpu-chart"></canvas></div>
+          </article>
+          <article class="metric">
+            <h3>CPU temperature</h3>
+            <p class="metric-value" id="temperature">—</p>
+            <p class="metric-detail" id="temperature-detail">Last 5 minutes</p>
+            <div class="sparkline" aria-hidden="true">
+              <canvas id="temperature-chart"></canvas>
+              <div class="chart-scale" id="temperature-scale" hidden><span id="temperature-high"></span><span id="temperature-low"></span></div>
+            </div>
+          </article>
+        </div>
+        <dl class="reading-grid" id="compute-details"></dl>
+      </div>
+      <div class="detail-group">
+        <h3>CPU frequency policies</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="CPU frequency policies">
+          <table class="data-table"><thead><tr><th scope="col">Policy</th><th scope="col">CPU cores</th><th scope="col">Governor</th><th scope="col">Current</th><th scope="col">Min</th><th scope="col">Max</th></tr></thead><tbody id="cpu-policies"></tbody></table>
+        </div>
+        <h3>Temperature and fan sensors</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Temperature and fan sensors">
+          <table class="data-table"><thead><tr><th scope="col">Device</th><th scope="col">Sensor</th><th scope="col">Reading</th></tr></thead><tbody id="sensors"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="telemetry-section" id="memory" aria-labelledby="memory-title">
+      <h2 id="memory-title">Memory and swap</h2>
+      <div class="telemetry-panel">
+        <div class="chart-grid">
+          <article class="metric">
+            <h3>RAM used</h3><p class="metric-value" id="memory-use">—</p>
+            <progress id="memory-use-bar" max="100" value="0" aria-label="RAM used" hidden></progress>
+            <p class="metric-detail" id="memory-use-detail">Waiting for readings</p>
+          </article>
+          <article class="metric">
+            <h3>Swap used</h3><p class="metric-value" id="swap-use">—</p>
+            <progress id="swap-use-bar" max="100" value="0" aria-label="Swap used" hidden></progress>
+            <p class="metric-detail" id="swap-use-detail">Waiting for readings</p>
+          </article>
+        </div>
+        <dl class="reading-grid" id="memory-details"></dl>
+      </div>
+    </section>
+
+    <section class="telemetry-section" id="storage" aria-labelledby="storage-title">
+      <h2 id="storage-title">Storage</h2>
+      <div class="telemetry-panel">
+        <div class="chart-grid">
+          <article class="metric">
+            <h3>Storage used</h3><p class="metric-value" id="storage-use">—</p>
+            <progress id="storage-use-bar" max="100" value="0" aria-label="Storage used" hidden></progress>
+            <p class="metric-detail" id="storage-use-detail">Waiting for readings</p>
+          </article>
+          <article class="metric throughput">
+            <div class="throughput-heading">
+              <h3>Disk throughput</h3>
+              <label class="screen-reader-only" for="disk-device">Disk device</label>
+              <select id="disk-device" disabled><option>Unavailable</option></select>
+            </div>
+            <p class="metric-detail" id="disk-detail">Last 5 minutes</p>
+            <div class="sparkline" aria-hidden="true"><canvas id="disk-chart"></canvas><div class="chart-scale" id="disk-scale" hidden><span id="disk-high"></span><span>0 B/s</span></div></div>
+            <div class="trace-legend"><span>Read</span><span>Write</span></div>
+          </article>
+        </div>
+      </div>
+      <div class="detail-group">
+        <h3>Mounted filesystems</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Mounted filesystems">
+          <table class="data-table"><thead><tr><th scope="col">Mount</th><th scope="col">Filesystem</th><th scope="col">Device</th><th scope="col">Used / total</th><th scope="col">Available</th><th scope="col">Inodes free</th></tr></thead><tbody id="filesystems"></tbody></table>
+        </div>
+        <h3>Block devices</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Block devices">
+          <table class="data-table"><thead><tr><th scope="col">Device</th><th scope="col">Capacity</th><th scope="col">Read / write rate</th><th scope="col">Read / written</th><th scope="col">Read / write ops</th><th scope="col">I/O in flight</th><th scope="col">Busy</th></tr></thead><tbody id="disks"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="telemetry-section" id="network" aria-labelledby="network-title">
+      <h2 id="network-title">Network</h2>
+      <div class="telemetry-panel">
+        <article class="metric throughput">
+          <div class="throughput-heading">
+            <h3>Interface throughput</h3>
+            <label class="screen-reader-only" for="network-device">Network interface</label>
+            <select id="network-device" disabled><option>Unavailable</option></select>
+          </div>
+          <p class="metric-detail" id="network-detail">Last 5 minutes</p>
+          <div class="sparkline" aria-hidden="true"><canvas id="network-chart"></canvas><div class="chart-scale" id="network-scale" hidden><span id="network-high"></span><span>0 B/s</span></div></div>
+          <div class="trace-legend"><span>Receive</span><span>Transmit</span></div>
+        </article>
+      </div>
+      <div class="detail-group">
+        <h3>Interface counters</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Network interface counters">
+          <table class="data-table"><thead><tr><th scope="col">Interface</th><th scope="col">State</th><th scope="col">Link / MTU</th><th scope="col">RX / TX rate</th><th scope="col">RX / TX bytes</th><th scope="col">RX / TX packets</th><th scope="col">RX / TX errors</th><th scope="col">RX / TX drops</th></tr></thead><tbody id="interfaces"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="telemetry-section" id="system" aria-labelledby="system-title">
+      <h2 id="system-title">System and services</h2>
+      <div class="telemetry-panel">
+        <div class="runtime-grid">
+          <article class="metric"><h3>Current uptime</h3><p class="metric-value" id="runtime-current">—</p><p class="metric-detail">Since the last boot</p></article>
+          <article class="metric"><h3>Total runtime</h3><p class="metric-value" id="runtime-total">—</p><p class="metric-detail">Across tracked boots</p></article>
+          <article class="metric"><h3>Peak runtime</h3><p class="metric-value" id="runtime-peak">—</p><p class="metric-detail">Longest tracked boot</p></article>
+        </div>
+        <dl class="reading-grid" id="system-details"></dl>
+      </div>
+      <div class="detail-group">
+        <h3>Services</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Service status">
+          <table class="data-table"><thead><tr><th scope="col">Service</th><th scope="col">State</th><th scope="col">Tasks</th><th scope="col">Memory</th></tr></thead><tbody id="services"></tbody></table>
+        </div>
+        <h3>Resource pressure</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Resource pressure">
+          <table class="data-table"><thead><tr><th scope="col">Resource</th><th scope="col">Stalled tasks</th><th scope="col">10 seconds</th><th scope="col">60 seconds</th><th scope="col">5 minutes</th></tr></thead><tbody id="pressure"></tbody></table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span class="brand"><span class="brand-mark" aria-hidden="true">H<span>/</span>R</span> HomeLab</span>
+    <a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>
