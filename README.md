@@ -2,18 +2,20 @@
 
 HomeLab is a private Tailscale portal for Job Scout, H/R Mission Control, and live Raspberry Pi telemetry. Both app links are on the homepage and at `/apps/`. The full dashboard lives at `/telemetry/`. HomeLab runs on Raspberry Pi OS with Python 3.10+ and the standard library.
 
+The Apps page also links to Operations, Telemetry History, Private File Drop, Shared Project Folder, and DNS Filtering. The file drop stores files under the service state directory and limits uploads to 64 MiB each and 1 GiB total. The history collects one sample per minute and shows 24 hours or 7 days of data gathered since installation. See [Operations](docs/operations.md), [backups and restore](deploy/Backups.md), and [Syncthing and DNS setup](docs/syncthing-and-dns.md).
+
 Local Downloads lives at `/downloads/`. To offer JobScout Fill, place a ZIP of the extension in the service state directory as `downloads/JobScout-Fill.zip` and restart HomeLab. Put `manifest.json` at the root of the archive along with the extension's popup, options, scripts, and icons. The Pi user service reads `~/.local/state/homelab/downloads/`.
 
 Set `JOB_SCOUT_URL` to your Job Scout instance to enable its link. HomeLab links to `/mission-control/` when the Mission Control assets are installed. `MISSION_CONTROL_URL` can point to a different private instance.
 
 ## Install on Raspberry Pi OS
 
-Copy `server.py`, `telemetry.py`, `pi_details.py`, `mission_control.py`, `web/`, and `deploy/` to the Pi. Run these commands from that directory on the Pi.
+Copy the project to the Pi. Run these commands from that directory on the Pi.
 
 ```bash
 sudo install -d -m 0755 /opt/homelab/web
-sudo install -m 0644 server.py telemetry.py pi_details.py mission_control.py /opt/homelab/
-sudo install -m 0644 web/*.html web/app.css web/*.js web/*.woff2 web/favicon.png /opt/homelab/web/
+sudo install -m 0644 server.py telemetry.py pi_details.py mission_control.py lab_tools.py operations.py service_inventory.py /opt/homelab/
+sudo install -m 0644 web/*.html web/app.css web/*.js web/*.woff2 web/*.png web/*.webmanifest /opt/homelab/web/
 sudo install -m 0644 deploy/homelab.service /etc/systemd/system/homelab.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now homelab.service

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071925">
+  <title>{title} | HomeLab</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/lab.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="HomeLab home"><span class="brand-mark" aria-hidden="true">H<span>/</span>R</span> HomeLab</a>
+      <nav class="halo-nav" data-section="{section}" aria-label="Pages">
+        <a href="/">Home</a><a href="/apps/"{apps-current}>Apps</a><a href="/telemetry/"{telemetry-current}>Telemetry</a>
+        <a href="/downloads/" aria-label="Local Downloads"><span class="nav-local">Local </span>Downloads</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell apps-page lab-page" id="main" data-tool="{tool}">
+    <h1>{title}</h1>
+    <div id="tool-content"></div>
+    <p id="tool-status" role="status"></p>
+    <noscript><p>Enable JavaScript to use this tool.</p></noscript>
+  </main>
+
+  <template id="operations">
+    <div class="operations-jump" aria-label="Operations sections">
+      <a href="#backup-status">Backups</a><a href="#service-inventory">Services and tasks</a>
+      <a href="#notifications">Alerts</a><a href="#activity">Activity</a>
+    </div>
+    <section class="lab-panel">
+      <div class="lab-panel-head" id="backup-status"><h2>Backup status</h2><p id="backup-message"></p></div>
+      <dl class="reading-grid" id="backup-readings"></dl>
+    </section>
+    <section class="lab-panel">
+      <div class="lab-panel-head"><h2>Service health</h2><p id="last-check"></p></div>
+      <div id="service-checks" class="lab-checks"></div>
+    </section>
+    <section class="lab-panel" id="service-inventory">
+      <div class="lab-panel-head"><h2>Services and tasks</h2><p id="inventory-status"></p></div>
+      <div class="lab-controls operations-filters">
+        <label for="inventory-scope">Show</label>
+        <select id="inventory-scope">
+          <option value="lab">HomeLab and integrations</option><option value="all">All monitored units</option>
+          <option value="system">Pi system units</option><option value="user">Pi user units</option>
+          <option value="windows">Windows tasks</option><option value="cron">Pi-hole cron jobs</option>
+        </select>
+        <label for="inventory-search">Find</label><input id="inventory-search" type="search" placeholder="Service or task">
+      </div>
+      <p class="ops-note">CPU is a share of one core. RSS includes shared pages. Peaks are observed since monitoring began.</p>
+      <p class="ops-note" id="admin-key-panel" hidden>
+        <label for="admin-key">HomeLab admin key</label>
+        <input type="password" id="admin-key" autocomplete="off" spellcheck="false">
+      </p>
+      <div class="table-frame operations-table" role="region" aria-label="Services and scheduled tasks" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th scope="col">Name</th><th scope="col">State</th><th scope="col">Last run</th>
+          <th scope="col">Next run</th><th scope="col">Duration</th><th scope="col">CPU</th><th scope="col">Memory</th>
+          <th scope="col">Restarts</th><th scope="col">Failures</th><th scope="col">Missed</th><th scope="col">Action</th></tr></thead>
+          <tbody id="inventory-rows"></tbody>
+        </table>
+      </div>
+      <div class="lab-controls ops-pages">
+        <button type="button" id="inventory-prev">Previous</button><span id="inventory-pages"></span>
+        <button type="button" id="inventory-next">Next</button>
+      </div>
+    </section>
+    <section class="lab-panel" id="notifications">
+      <div class="lab-panel-head"><h2>Alerts</h2><p id="notifications-status"></p></div>
+      <ul class="lab-events" id="notification-rows"></ul>
+    </section>
+    <section class="lab-panel" id="activity">
+      <div class="lab-panel-head"><h2>Activity timeline</h2><p>Latest entries from the last 30 days</p></div>
+      <div class="lab-controls operations-filters">
+        <label for="event-source">Source</label>
+        <select id="event-source"><option value="">All sources</option><option>Deployment</option><option>Execution</option>
+          <option>Backup</option><option>Job Scout</option><option>System</option><option>Health check</option><option>Administration</option></select>
+        <label for="event-severity">Severity</label>
+        <select id="event-severity"><option value="">All severities</option><option value="info">Info</option>
+          <option value="warning">Warning</option><option value="error">Error</option><option value="critical">Critical</option></select>
+        <button type="button" id="clear-subject" hidden>Clear service filter</button>
+      </div>
+      <ul class="lab-events" id="activity-rows"></ul>
+    </section>
+  </template>
+
+  <template id="history">
+    <div class="lab-controls">
+      <label for="history-range">Time range</label>
+      <select id="history-range"><option value="1">24 hours</option><option value="7">7 days</option></select>
+      <span class="metric-detail" id="history-count"></span>
+    </div>
+    <div class="lab-graphs" id="history-graphs"></div>
+    <section class="lab-panel"><div class="lab-panel-head"><h2>Event timeline</h2></div><ul class="lab-events" id="history-events"></ul></section>
+  </template>
+
+  <template id="files">
+    <section class="lab-panel">
+      <div class="lab-panel-head"><h2>Upload a file</h2><p>Anyone with access to your private HomeLab can retrieve files here.</p></div>
+      <form id="file-upload" class="lab-controls">
+        <label for="upload-input" class="screen-reader-only">Choose a file</label><input id="upload-input" type="file" required>
+        <button class="primary-link" type="submit">Upload</button>
+      </form>
+      <p id="file-quota" class="lab-panel-note"></p>
+    </section>
+    <section class="lab-panel"><div class="lab-panel-head"><h2>Available files</h2></div><ul class="lab-events lab-files" id="drop-files"></ul></section>
+  </template>
+
+  <template id="projects">
+    <section class="lab-panel"><div class="lab-panel-head"><h2>Syncthing</h2><p id="sync-message"></p></div><dl class="reading-grid" id="sync-readings"></dl></section>
+  </template>
+
+  <template id="dns">
+    <section class="lab-panel"><div class="lab-panel-head"><h2>Pi-hole</h2><p id="dns-message"></p></div><dl class="reading-grid" id="dns-readings"></dl>
+      <p class="lab-panel-note"><a class="app-link" id="dns-admin" hidden>Open Pi-hole admin</a></p></section>
+  </template>
+
+  <footer class="shell footer">
+    <span class="brand"><span class="brand-mark" aria-hidden="true">H<span>/</span>R</span> HomeLab</span><a href="#top">Back to top</a>
+  </footer>
+</body>
+</html>

@@ -207,7 +207,10 @@ class PiDetails:
         self.last_service_check = now
         records = {}
         properties = '--property=Id,LoadState,ActiveState,SubState,TasksCurrent,MemoryCurrent'
-        for units in (('homelab.service', 'job-scout.service', 'tailscaled.service'), ('--user', 'homelab.service')):
+        for units in (
+            ('homelab.service', 'job-scout.service', 'tailscaled.service', 'pihole-FTL.service'),
+            ('--user', 'homelab.service', 'homelab-syncthing.service'),
+        ):
             try:
                 output = subprocess.run([self.systemctl, 'show', properties, *units],
                                         capture_output=True, text=True, timeout=1.2).stdout

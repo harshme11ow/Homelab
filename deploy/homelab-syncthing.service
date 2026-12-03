@@ -1,0 +1,13 @@
+[Unit]
+Description=HomeLab Shared Projects (Syncthing)
+
+[Service]
+Type=simple
+ExecStart=%h/.local/state/homelab/syncthing/bin/syncthing serve --home=%h/.local/state/homelab/syncthing --no-browser --no-restart --no-upgrade
+UMask=0077
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

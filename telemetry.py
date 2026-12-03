@@ -4,6 +4,7 @@ import math
 import re
 import shutil
 import socket
+import sqlite3
 import subprocess
 import threading
 import time
@@ -141,10 +142,11 @@ class Runtime:
 
 
 class Telemetry:
-    def __init__(self, state_dir, disk_path, power_file):
+    def __init__(self, state_dir, disk_path, power_file, observer=None):
         self.runtime = Runtime(state_dir / 'runtime.json')
         self.disk_path = disk_path
         self.power_file = power_file
+        self.observer = observer
         self.boot_id = read_text(PROC / 'sys/kernel/random/boot_id')
         self.model = read_text(PROC / 'device-tree/model')
         self.host = socket.gethostname()
@@ -190,7 +192,7 @@ class Telemetry:
         self.temperature_history.append(temperature)
         meminfo = read_text(PROC / 'meminfo')
         details = self.details.sample(stat, memory_counters(meminfo)) if uptime is not None else None
-        return {
+        sample = {
             'host': self.host,
             'model': self.model,
             'available': uptime is not None,
@@ -207,6 +209,12 @@ class Telemetry:
             'power': self.power(),
             'details': details,
         }
+        if self.observer and sample['available']:
+            try:
+                self.observer(sample, self.boot_id)
+            except (OSError, sqlite3.Error):
+                logging.warning('Could not record HomeLab telemetry history')
+        return sample
 
     def run(self):
         while not self.stop_event.wait(SAMPLE_SECONDS):
