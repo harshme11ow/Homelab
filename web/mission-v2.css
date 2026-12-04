@@ -1,0 +1,40 @@
+.mission-page h1 { margin-bottom: 0; }
+.mission-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.5rem; }
+#mission-status { min-height: 1.2rem; margin: .65rem 0 1rem; color: var(--blue); font: .82rem/1.4 var(--mono); overflow-wrap: anywhere; }
+.mission-navigation a[aria-current="page"] { color: var(--ink); }
+.mission-form { padding: 1rem 1.25rem; }
+.mission-form h2, .mission-form h3 { margin: 0 0 .8rem; }
+.mission-form > label { display: block; margin: .65rem 0; }
+.mission-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
+.mission-wide { grid-column: 1 / -1; }
+.mission-form label, .mission-event-tools label { color: var(--muted); font: .8rem/1.45 var(--mono); }
+.mission-form input:not([type=checkbox]), .mission-form textarea, .mission-form select,
+.mission-event-tools input[type=search] { width: 100%; margin: .25rem 0 .4rem; padding: .55rem .65rem;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; }
+.mission-form textarea { resize: vertical; min-height: 4rem; }
+.mission-form .mission-flags { padding-inline: 0; }
+.mission-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.mission-fleet { display: flex; flex-wrap: wrap; gap: .55rem; padding: .85rem 1.25rem; }
+.mission-fleet article { border: 1px solid var(--line-strong); padding: .55rem .7rem; min-width: 10rem; }
+.mission-fleet article[data-online="true"] { border-inline-start: .22rem solid var(--cyan); }
+.mission-fleet small, .mission-list-meta { color: var(--muted); }
+.mission-page .lab-events li > div { min-width: 0; overflow-wrap: anywhere; }
+.mission-page .lab-events li > .mission-actions { flex: 0 1 auto; }
+.mission-result { border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+.mission-result details { margin-bottom: .85rem; }
+.mission-result pre { white-space: pre-wrap; }
+.mission-terminal { box-sizing: border-box; max-height: 25rem; overflow: auto; margin: .5rem 1.25rem 1.25rem; padding: .75rem;
+  background: var(--surface); color: var(--blue); border: 1px solid var(--line-strong); font: .8rem/1.55 var(--mono);
+  overflow-wrap: anywhere; }
+.mission-result .mission-terminal { margin-inline: 0; }
+#mission-events { list-style: none; }
+#mission-events li { padding: .3rem 0; border-bottom: 1px solid var(--line); white-space: pre-wrap; }
+#mission-events li[data-kind="error"], #mission-events li[data-kind="warning"] { color: #ffd49d; }
+@media (max-width: 40rem) {
+  .mission-fields { grid-template-columns: minmax(0, 1fr); }
+  .mission-form { padding-inline: .8rem; }
+  .mission-form input:not([type=checkbox]), .mission-form textarea, .mission-form select,
+  .mission-event-tools input[type=search] { font-size: 16px; }
+  .mission-terminal { margin-inline: .75rem; }
+  .mission-page .lab-events li { flex-wrap: wrap; }
+}

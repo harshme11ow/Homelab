@@ -1,0 +1,17 @@
+{
+  "controller": "https://your-pi.example.ts.net:8443",
+  "work_root": "C:/Users/YOUR_USER/MissionWorkspaces",
+  "codex": "C:/path/to/codex.exe",
+  "codex_home": "C:/Users/YOUR_USER/.codex",
+  "git": "git",
+  "windows_sandbox": "mxc",
+  "min_free_mib": 256,
+  "min_available_ram_mib": 512,
+  "projects": {
+    "homelab": {
+      "path": "C:/git/HomeLab",
+      "url": "https://github.com/YOUR_ACCOUNT/HomeLab.git",
+      "test_command": "python -m unittest discover -s tests"
+    }
+  }
+}

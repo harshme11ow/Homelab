@@ -15,6 +15,9 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from lab_tools import FileDropError, LabTools, UI_PAGES
 from mission_control import PREFIX as MISSION_PREFIX, TELEMETRY_ROUTE as MISSION_TELEMETRY, MissionControl, encode
+from mission_http import dispatch as mission_dispatch
+from mission_protocol import API as MISSIONS_API, PAGE as MISSIONS_PAGE
+from mission_queue import MissionStore
 from telemetry import Telemetry
 
 
@@ -71,11 +74,13 @@ def app_link(element_id, title, url):
 class DashboardServer(ThreadingHTTPServer):
     request_queue_size = 16
 
-    def __init__(self, port, apps, telemetry, mission=None, download_dir=None, lab=None):
+    def __init__(self, port, apps, telemetry, mission=None, download_dir=None, lab=None, missions=None, missions_dev=False):
         self.apps = apps
         self.telemetry = telemetry
         self.mission = mission
         self.lab = lab
+        self.missions = missions
+        self.missions_dev = missions_dev
         self.origin = os.environ.get('HOMELAB_ORIGIN', '').rstrip('/')
         self.admin_login = os.environ.get('HOMELAB_ADMIN_LOGIN', '').casefold()
         self.slots = threading.BoundedSemaphore(20)
@@ -108,6 +113,21 @@ class DashboardServer(ThreadingHTTPServer):
         self.assets['/downloads'] = self.assets['/downloads/']
         if mission:
             self.assets.update(mission.assets)
+        if missions:
+            for route, filename, mime in (
+                    (MISSIONS_PAGE, 'missions.html', 'text/html; charset=utf-8'),
+                    ('/mission-v2.js', 'mission-v2.js', 'text/javascript; charset=utf-8'),
+                    ('/mission-v2.css', 'mission-v2.css', 'text/css; charset=utf-8')):
+                self.assets[route] = ((WEB / filename).read_bytes(), mime)
+            link = b'<a class="pill" href="/mission-control/orchestration/">Missions</a>'
+            if mission:
+                for route in (MISSION_PREFIX, MISSION_PREFIX + '/'):
+                    content, mime = self.assets[route]
+                    self.assets[route] = (content.replace(b'</header>', link + b'</header>', 1), mime)
+            page, mime = self.assets['/apps/']
+            self.assets['/apps'] = self.assets['/apps/'] = (page.replace(b'<!-- mission-v2-link -->',
+                b'<a href="/mission-control/orchestration/"><strong>Mission Control V2</strong>'
+                b'<span>Dispatch and review coding missions</span></a>', 1), mime)
         template = (WEB / 'lab.html').read_text(encoding='utf-8')
         for route, (tool, title) in UI_PAGES.items():
             section = 'telemetry' if tool == 'history' else 'apps'
@@ -153,6 +173,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.partition('?')[0]
+        if path.startswith(MISSIONS_API):
+            return mission_dispatch(self)
         if self.server.lab:
             file_prefix = '/file-drop/file/'
             if path.startswith(file_prefix):
@@ -305,6 +327,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         return self.json_response({'error': 'There is no active unacknowledged alert with that ID.'}, 404)
 
     def do_POST(self):
+        if self.path.startswith(MISSIONS_API):
+            return mission_dispatch(self)
         if self.server.lab and self.path.startswith(('/api/lab/manage/restart/', '/api/lab/manage/ack/')):
             try:
                 return self.post_operations()
@@ -386,8 +410,30 @@ def main():
     disk_path = Path(os.environ.get('HOMELAB_DISK_PATH', '/'))
     power_file = os.environ.get('HOMELAB_POWER_FILE')
     lab = LabTools(state_dir, apps['job_scout'])
+    missions_dev = os.environ.get('HOMELAB_MISSIONS_DEV') == '1'
+    missions = None
+    if os.environ.get('HOMELAB_MISSIONS_ENABLED') == '1':
+        origin = urlsplit(os.environ.get('HOMELAB_ORIGIN', '').rstrip('/'))
+        if (origin.username is not None or not origin.hostname or origin.path or origin.query or origin.fragment or
+                (missions_dev and (origin.scheme != 'http' or origin.hostname != '127.0.0.1' or origin.port != args.port))
+                or (not missions_dev and (origin.scheme != 'https' or not os.environ.get('HOMELAB_ADMIN_LOGIN')))):
+            parser.error('Mission Control requires its exact HTTPS origin and Tailscale admin login, or a loopback development origin')
+        try:
+            limit = int(os.environ.get('HOMELAB_MISSIONS_DAILY_LIMIT', '12'))
+            if not 1 <= limit <= 100:
+                raise ValueError()
+        except ValueError:
+            parser.error('HOMELAB_MISSIONS_DAILY_LIMIT must be between 1 and 100')
+        try:
+            retention = int(os.environ.get('HOMELAB_MISSIONS_EVENT_RETENTION_DAYS', '30'))
+            if not 1 <= retention <= 90:
+                raise ValueError()
+        except ValueError:
+            parser.error('HOMELAB_MISSIONS_EVENT_RETENTION_DAYS must be between 1 and 90')
+        missions = MissionStore(state_dir, allow_mock=missions_dev, daily_limit=limit, retention_days=retention)
+        lab.ops.notification_source = missions.notifications
     telemetry = Telemetry(state_dir, disk_path, Path(power_file) if power_file else None, observer=lab.record)
-    with DashboardServer(args.port, apps, telemetry, mission, state_dir / 'downloads', lab) as server:
+    with DashboardServer(args.port, apps, telemetry, mission, state_dir / 'downloads', lab, missions, missions_dev) as server:
         signal.signal(signal.SIGTERM, stop_server)
         telemetry.start()
         lab.start(server.server_port)

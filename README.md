@@ -14,8 +14,8 @@ Copy the project to the Pi. Run these commands from that directory on the Pi.
 
 ```bash
 sudo install -d -m 0755 /opt/homelab/web
-sudo install -m 0644 server.py telemetry.py pi_details.py mission_control.py lab_tools.py operations.py service_inventory.py /opt/homelab/
-sudo install -m 0644 web/*.html web/app.css web/*.js web/*.woff2 web/*.png web/*.webmanifest /opt/homelab/web/
+sudo install -m 0644 server.py telemetry.py pi_details.py mission_*.py lab_tools.py operations.py service_inventory.py /opt/homelab/
+sudo install -m 0644 web/*.html web/*.css web/*.js web/*.woff2 web/*.png web/*.webmanifest /opt/homelab/web/
 sudo install -m 0644 deploy/homelab.service /etc/systemd/system/homelab.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now homelab.service
@@ -63,6 +63,8 @@ py -3 .\publish_mission_control.py --monitor 'C:\path\to\HR-Codex-Telemetry\moni
 ```
 
 Omit `--once` to sync every 15 seconds. To start the publisher at Windows sign-in, run `deploy/Enable-MissionControlSync.ps1` with `-Monitor`, `-Target`, and `-Python` pointing to your existing collector, verified SSH target, and installed `pythonw.exe`. The publisher sends the dashboard's redacted metrics over SSH. The Pi keeps the latest snapshot and marks it stale if sync stops.
+
+Mission Control V2 adds a separately enabled execution console at `/mission-control/orchestration/`. See the [architecture](docs/MISSION_CONTROL_ARCHITECTURE.md), [security model](docs/MISSION_CONTROL_SECURITY.md), [worker setup](docs/WORKER_SETUP.md), and [user guide](docs/MISSION_CONTROL_USER_GUIDE.md). Starting a worker is independent of the read-only publisher.
 
 ## Configure links and telemetry
 

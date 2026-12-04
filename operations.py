@@ -105,6 +105,7 @@ class Operations:
         self.pending_timers = {}
         self.admin_lock = threading.Lock()
         self.last_actions = {}
+        self.notification_source = None
         with self.db() as conn:
             conn.executescript('''
                 CREATE TABLE IF NOT EXISTS operation_events (
@@ -331,6 +332,11 @@ class Operations:
         rows = inventory + windows_rows
         conditions = {'check:' + row['name']: ('error', f'{row["name"]}: {row["detail"]}')
                       for row in checks if row['state'] == 'fail'}
+        if self.notification_source is not None:
+            try:
+                conditions.update(self.notification_source())
+            except (OSError, sqlite3.Error):
+                conditions['mission:notifications'] = ('warning', 'Mission Control notifications are unavailable.')
         if backup['catch_up_due']:
             conditions['backup:overdue'] = ('error', 'A scheduled HomeLab backup has no verified restore.')
         if backup.get('state') in ('error', 'partial'):
